@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
 Deno.serve(async (request: Request) => {
@@ -18,8 +19,8 @@ Deno.serve(async (request: Request) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY')
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SECRET_KEY')
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
       return json({ error: 'إعدادات الخادم غير مكتملة' }, 500)
     }
@@ -38,12 +39,15 @@ Deno.serve(async (request: Request) => {
       .eq('id', callerId)
       .single()
 
-    if (profileError || callerProfile?.role !== 'admin') {
+    if (profileError) {
+      return json({ error: `تعذر قراءة ملف المستخدم (${profileError.message})` }, 403)
+    }
+    if (callerProfile?.role !== 'admin') {
       return json({ error: 'يتطلب حساب إدمن' }, 403)
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey)
-    const body = await request.json()
+    const body = await request.json().catch(() => ({}))
     const action = body.action
 
     if (action === 'list') {
@@ -134,8 +138,11 @@ Deno.serve(async (request: Request) => {
 
     return json({ error: 'الإجراء غير معروف' }, 400)
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'حدث خطأ في الخادم'
-    return json({ error: message }, 400)
+    const err = error as { message?: string; code?: string; details?: string; hint?: string }
+    const message = err?.message || 'حدث خطأ في الخادم'
+    const detail = [err?.code, err?.details, err?.hint].filter(Boolean).join(' | ')
+    console.error('manage-users error', JSON.stringify(err))
+    return json({ error: detail ? `${message} (${detail})` : message }, 400)
   }
 })
 
