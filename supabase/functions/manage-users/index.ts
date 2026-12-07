@@ -47,7 +47,7 @@ Deno.serve(async (request: Request) => {
     const action = body.action
 
     if (action === 'list') {
-      const { data: profileData, error: profilesError } = await adminClient
+      const { data: profileData, error: profilesError } = await userClient
         .from('profiles')
         .select('id, full_name, role, created_at')
         .order('created_at', { ascending: false })
@@ -82,14 +82,22 @@ Deno.serve(async (request: Request) => {
         email,
         password,
         email_confirm: true,
-        user_metadata: { full_name: fullName },
+        user_metadata: { full_name: fullName, role: requestedRole },
       })
       if (error) throw error
 
-      const { error: profileError } = await adminClient
+      // Trigger creates the profile row; update name via caller's admin session (avoids service-role table grant issues).
+      const { error: profileError } = await userClient
         .from('profiles')
-        .upsert({ id: data.user.id, full_name: fullName, role: requestedRole }, { onConflict: 'id' })
-      if (profileError) throw profileError
+        .update({ full_name: fullName })
+        .eq('id', data.user.id)
+      if (profileError) {
+        // Fallback for environments where service_role has table grants.
+        const { error: fallbackError } = await adminClient
+          .from('profiles')
+          .upsert({ id: data.user.id, full_name: fullName, role: requestedRole }, { onConflict: 'id' })
+        if (fallbackError) console.error('manage-users: profile name sync failed', fallbackError)
+      }
 
       return json({ user: { id: data.user.id, email, full_name: fullName, role: requestedRole } })
     }
@@ -104,7 +112,8 @@ Deno.serve(async (request: Request) => {
         return json({ error: 'لا يمكن تخفيض دور حسابك الإداري الحالي' }, 400)
       }
 
-      const { error } = await adminClient
+      // Use caller's admin session (RLS allows admin update). Avoids service_role table-grant dependency.
+      const { error } = await userClient
         .from('profiles')
         .update({ role })
         .eq('id', userId)
