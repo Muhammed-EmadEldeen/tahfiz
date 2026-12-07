@@ -23,7 +23,12 @@ export default function UserManagementPage() {
     setLoading(false)
   }
 
-  useEffect(() => { loadUsers() }, [])
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadUsers()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const createUser = async (event) => {
     event.preventDefault()

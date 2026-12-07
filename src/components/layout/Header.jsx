@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, ChevronDown, LogOut, Search } from 'lucide-react'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 
 export default function Header() {
-  const { user, signOut } = useAuth()
+  const { user, profile, isAdmin, signOut } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
-  const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'مستخدم'
+  const fullName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'مستخدم'
   const initials = fullName.includes(' ') ? fullName.split(' ').slice(0, 2).map(part => part[0]).join(' ') : fullName.slice(0, 2)
+  const roleLabel = isAdmin ? 'مشرف' : 'مشاهد'
 
   const handleLogout = async () => {
     setLoggingOut(true)
@@ -44,7 +45,7 @@ export default function Header() {
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">{initials}</div>
           <div className="hidden text-right sm:block">
             <p className="text-sm font-semibold text-slate-800">{fullName}</p>
-            <p className="text-xs text-slate-400">طالب متقدم</p>
+            <p className="text-xs text-slate-400">{roleLabel}</p>
           </div>
           <ChevronDown className="hidden text-slate-400 sm:block" size={16} />
         </button>

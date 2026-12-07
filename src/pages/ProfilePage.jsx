@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Camera, Mail, ShieldCheck } from 'lucide-react'
-import { useAuth } from '../auth/AuthContext'
+import { Mail, ShieldCheck } from 'lucide-react'
+import { useAuth } from '../auth/useAuth'
 import { supabase } from '../lib/supabaseClient'
 import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
@@ -38,7 +38,7 @@ export default function ProfilePage() {
         <Card className="p-6 text-center">
           <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 text-2xl font-bold text-emerald-800">{displayName.slice(0, 2)}</div>
           <h2 className="mt-4 font-bold text-slate-900">{displayName}</h2>
-          <p className="mt-1 text-sm text-slate-400">{isAdmin ? 'إدمن' : 'مشاهددد'}</p>
+          <p className="mt-1 text-sm text-slate-400">{isAdmin ? 'مشرف' : 'مشاهد'}</p>
           <div className="mt-5 border-t border-slate-100 pt-5 text-right text-sm text-slate-500"><p>عضو منذ</p><p className="mt-1 font-semibold text-slate-800">{profile?.created_at?.slice(0, 10) || 'غير متوفر'}</p></div>
         </Card>
 
@@ -46,7 +46,7 @@ export default function ProfilePage() {
           <h2 className="font-bold text-slate-900">المعلومات الشخصية</h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Info icon={Mail} label="البريد الإلكتروني" value={user?.email || 'غير متوفر'} />
-            <Info icon={ShieldCheck} label="الدور" value={isAdmin ? 'إدمن' : 'مشاهددد'} />
+            <Info icon={ShieldCheck} label="الدور" value={isAdmin ? 'مشرف' : 'مشاهد'} />
           </div>
           <form onSubmit={saveName} className="mt-6 max-w-md">
             <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">الاسم الكامل</span><input className="form-control" value={fullName} onChange={(event) => setFullName(event.target.value)} required /></label>

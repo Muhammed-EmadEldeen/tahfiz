@@ -4,9 +4,24 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text,
-  role text not null default 'viewer' check (role in ('admin', 'viewer')),
+  role text not null default 'viewer',
   created_at timestamptz not null default timezone('utc', now())
 );
+
+alter table public.profiles
+  drop constraint if exists profiles_role_check;
+
+update public.profiles
+set role = case
+  when role = 'admin' then 'admin'
+  when role in ('viewer', 'regular', 'user') then 'viewer'
+  else 'viewer'
+end
+where role is null or role not in ('admin', 'viewer');
+
+alter table public.profiles
+  add constraint profiles_role_check
+  check (role in ('admin', 'viewer'));
 
 alter table public.profiles enable row level security;
 

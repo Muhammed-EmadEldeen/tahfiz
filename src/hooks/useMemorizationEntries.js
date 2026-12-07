@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 
 export function useMemorizationEntries() {
-  const { user, isAdmin } = useAuth()
+  const { user, profile, isAdmin } = useAuth()
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -37,18 +37,22 @@ export function useMemorizationEntries() {
   }, [user, isAdmin])
 
   useEffect(() => {
-    refresh()
+    const timer = window.setTimeout(() => {
+      void refresh()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [refresh])
 
   const createEntry = async (entry) => {
     if (!isAdmin) {
-      setError('ليس لديك صلاحية لإنشاء سجلات الحفظ.')
-      return { error: new Error('Forbidden'), message: 'ليس لديك صلاحية لإنشاء سجلات الحفظ.' }
+      const message = `ليس لديك صلاحية لتنفيذ هذه العملية. الدور الحالي: ${profile?.role || 'غير معروف'}. اطلب من المشرف تعيين دور admin لحسابك.`
+      setError(message)
+      return { error: new Error('Forbidden'), message }
     }
 
     setError('')
     setSuccess('')
-    const payload = toDatabasePayload(entry, false)
+    const payload = toDatabasePayload(entry)
 
     const { data, error: createError } = await supabase
       .from('memorization_entries')
@@ -69,7 +73,11 @@ export function useMemorizationEntries() {
   }
 
   const updateEntry = async (id, entry) => {
-    if (!isAdmin) return { error: new Error('Forbidden') }
+    if (!isAdmin) {
+      const message = `ليس لديك صلاحية لتنفيذ هذه العملية. الدور الحالي: ${profile?.role || 'غير معروف'}.`
+      setError(message)
+      return { error: new Error('Forbidden'), message }
+    }
 
     setError('')
     setSuccess('')
@@ -93,7 +101,11 @@ export function useMemorizationEntries() {
   }
 
   const deleteEntry = async (id) => {
-    if (!isAdmin) return { error: new Error('Forbidden') }
+    if (!isAdmin) {
+      const message = `ليس لديك صلاحية لتنفيذ هذه العملية. الدور الحالي: ${profile?.role || 'غير معروف'}.`
+      setError(message)
+      return { error: new Error('Forbidden'), message }
+    }
 
     setError('')
     setSuccess('')
@@ -115,7 +127,11 @@ export function useMemorizationEntries() {
   }
 
   const updateReviewStatus = async (id, review_status) => {
-    if (!isAdmin) return { error: new Error('Forbidden') }
+    if (!isAdmin) {
+      const message = `ليس لديك صلاحية لتنفيذ هذه العملية. الدور الحالي: ${profile?.role || 'غير معروف'}.`
+      setError(message)
+      return { error: new Error('Forbidden'), message }
+    }
 
     setError('')
     setSuccess('')
@@ -141,14 +157,14 @@ export function useMemorizationEntries() {
   return { entries, loading, error, success, refresh, createEntry, updateEntry, deleteEntry, updateReviewStatus }
 }
 
-function toDatabasePayload(entry, includeReviewStatus = true) {
+function toDatabasePayload(entry) {
   return {
     ...(entry.user_id && { user_id: entry.user_id }),
     surah_name: entry.surah_name,
     from_ayah: Number(entry.from_ayah),
     to_ayah: Number(entry.to_ayah),
     memorized_on: entry.memorized_on,
-    ...(includeReviewStatus && { review_status: entry.review_status }),
+    ...(entry.review_status && { review_status: entry.review_status }),
     notes: entry.notes?.trim() || null,
   }
 }

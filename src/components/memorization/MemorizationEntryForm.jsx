@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Save } from 'lucide-react'
 import { surahs } from '../../data/mockData'
 import { DEFAULT_REVIEW_STATUS, REVIEW_STATUSES } from '../../constants/reviewStatus'
 
 export default function MemorizationEntryForm({ initialEntry = null, onSubmit, submitting = false, submitLabel = 'حفظ التسجيل', onCancel, users = [], allowUserAssignment = false }) {
-  const [form, setForm] = useState(emptyForm(initialEntry))
+  const [form, setForm] = useState(() => emptyForm(initialEntry))
   const [validationError, setValidationError] = useState('')
-
-  useEffect(() => setForm(emptyForm(initialEntry)), [initialEntry])
 
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
 
@@ -52,16 +50,6 @@ export default function MemorizationEntryForm({ initialEntry = null, onSubmit, s
           </select>
         </Field>
       </div>
-      {allowUserAssignment && (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="المستخدم المعين">
-            <select className="form-control" value={form.assigned_user} onChange={update('assigned_user')}>
-              <option value="">اختر مستخدمًا</option>
-              {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-            </select>
-          </Field>
-        </div>
-      )}
       <Field label="ملاحظات"><textarea rows="5" className="form-control resize-none" placeholder="اكتب ملاحظاتك حول الحفظ أو نقاط تحتاج إلى مراجعة..." value={form.notes} onChange={update('notes')} /></Field>
       <div className="flex justify-end gap-2">
         {onCancel && <button type="button" onClick={onCancel} disabled={submitting} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600">إلغاء</button>}
@@ -83,7 +71,6 @@ function emptyForm(initialEntry) {
     memorized_on: initialEntry?.memorized_on || new Date().toISOString().slice(0, 10),
     review_status: initialEntry?.review_status || DEFAULT_REVIEW_STATUS,
     notes: initialEntry?.notes || '',
-    assigned_user: initialEntry?.assigned_user || '',
   }
 }
 

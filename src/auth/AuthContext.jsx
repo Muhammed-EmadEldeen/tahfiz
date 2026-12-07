@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
@@ -63,14 +62,16 @@ export function AuthProvider({ children }) {
       if (mounted) setLoading(false)
     }
 
-    initialize()
+    void initialize()
 
-    const { data } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
-      if (!mounted) return
-      setLoading(true)
-      setSession(nextSession)
-      await fetchProfile(nextSession?.user ?? null)
-      if (mounted) setLoading(false)
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      void (async () => {
+        if (!mounted) return
+        setLoading(true)
+        setSession(nextSession)
+        await fetchProfile(nextSession?.user ?? null)
+        if (mounted) setLoading(false)
+      })()
     })
 
     return () => {
@@ -95,12 +96,17 @@ export function AuthProvider({ children }) {
     if (!error) {
       setSession(null)
       setProfile(null)
+      setProfileError(null)
     }
     return { error }
   }
 
   const refreshProfile = async () => {
-    await fetchProfile(session?.user ?? null)
+    const { data } = await supabase.auth.getSession()
+    const nextSession = data.session ?? null
+    setSession(nextSession)
+    await fetchProfile(nextSession?.user ?? null)
+    return nextSession?.user ?? null
   }
 
   const isAdmin = profile?.role === 'admin'
@@ -121,10 +127,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth must be used within AuthProvider')
-  return context
 }

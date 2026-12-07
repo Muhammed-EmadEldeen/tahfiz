@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { BarChart3, BookOpenCheck, CalendarCheck, LayoutDashboard, ShieldCheck, UserCircle, Users } from 'lucide-react'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 
 const links = [
   { to: '/', label: 'لوحة التحكم', icon: LayoutDashboard },

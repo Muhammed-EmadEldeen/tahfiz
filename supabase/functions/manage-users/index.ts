@@ -88,8 +88,7 @@ Deno.serve(async (request: Request) => {
 
       const { error: profileError } = await adminClient
         .from('profiles')
-        .update({ full_name: fullName, role: requestedRole })
-        .eq('id', data.user.id)
+        .upsert({ id: data.user.id, full_name: fullName, role: requestedRole }, { onConflict: 'id' })
       if (profileError) throw profileError
 
       return json({ user: { id: data.user.id, email, full_name: fullName, role: requestedRole } })

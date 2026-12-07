@@ -5,11 +5,11 @@ import PageHeader from '../components/ui/PageHeader'
 import MemorizationEntryForm from '../components/memorization/MemorizationEntryForm'
 import { useMemorizationEntries } from '../hooks/useMemorizationEntries'
 import { DEFAULT_REVIEW_STATUS, REVIEW_STATUSES } from '../constants/reviewStatus'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 
 export default function ReviewPage() {
   const { entries, loading, error, success, updateEntry, deleteEntry, updateReviewStatus } = useMemorizationEntries()
-  const { isAdmin } = useAuth()
+  const { isAdmin, profile, user, refreshProfile, profileError } = useAuth()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -30,6 +30,14 @@ export default function ReviewPage() {
   return (
     <>
       <PageHeader title="سجل المراجعة" description="راجع ما حفظته وحدد ما يحتاج إلى تثبيت" />
+      {!isAdmin && (
+        <div role="alert" className="mb-5 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <p>وضع القراءة فقط: حسابك الحالي ({profile?.role || 'غير معروف'}) لا يملك صلاحية تعديل/حذف السجلات.</p>
+          <p className="mt-1 text-xs">User ID: {user?.id || 'غير معروف'}</p>
+          {profileError && <p className="mt-1 text-xs text-red-700">{profileError.message}</p>}
+          <button type="button" onClick={() => { void refreshProfile() }} className="mt-2 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-semibold">تحديث حالة الحساب</button>
+        </div>
+      )}
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       {success && <div role="status" className="mb-5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       <Card>

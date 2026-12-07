@@ -17,7 +17,6 @@ export default function App() {
       <Routes>
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<Navigate to="/login" replace />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
