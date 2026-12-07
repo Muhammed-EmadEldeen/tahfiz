@@ -4,6 +4,19 @@ import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import { supabase } from '../lib/supabaseClient'
 
+async function getFunctionError(invokeError, data) {
+  if (data?.error) return data.error
+  try {
+    if (invokeError?.context && typeof invokeError.context.clone === 'function') {
+      const body = await invokeError.context.clone().json()
+      if (body?.error) return body.error
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return invokeError?.message || ''
+}
+
 export default function UserManagementPage() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -18,8 +31,12 @@ export default function UserManagementPage() {
     const { data, error: invokeError } = await supabase.functions.invoke('manage-users', {
       body: { action: 'list' },
     })
-    if (invokeError) setError('تعذر تحميل قائمة المستخدمين.')
-    else setUsers(data?.users || [])
+    if (invokeError || data?.error) {
+      const detail = await getFunctionError(invokeError, data)
+      setError(`تعذر تحميل قائمة المستخدمين.${detail ? ` (${detail})` : ''}`)
+    } else {
+      setUsers(data?.users || [])
+    }
     setLoading(false)
   }
 
@@ -40,8 +57,10 @@ export default function UserManagementPage() {
       body: { action: 'create', ...form },
     })
 
-    if (invokeError || data?.error) setError(invokeError?.message || data?.error || 'تعذر إنشاء المستخدم.')
-    else {
+    if (invokeError || data?.error) {
+      const detail = await getFunctionError(invokeError, data)
+      setError(detail || 'تعذر إنشاء المستخدم.')
+    } else {
       setSuccess('تم إنشاء المستخدم بدور مشاهد بنجاح.')
       setForm({ full_name: '', email: '', password: '' })
       await loadUsers()
@@ -55,8 +74,10 @@ export default function UserManagementPage() {
     const { data, error: invokeError } = await supabase.functions.invoke('manage-users', {
       body: { action: 'update_role', user_id: userId, role },
     })
-    if (invokeError || data?.error) setError(invokeError?.message || data?.error || 'تعذر تحديث الدور.')
-    else {
+    if (invokeError || data?.error) {
+      const detail = await getFunctionError(invokeError, data)
+      setError(detail || 'تعذر تحديث الدور.')
+    } else {
       setSuccess('تم تحديث دور المستخدم بنجاح.')
       await loadUsers()
     }
@@ -69,8 +90,10 @@ export default function UserManagementPage() {
     const { data, error: invokeError } = await supabase.functions.invoke('manage-users', {
       body: { action: 'delete', user_id: user.id },
     })
-    if (invokeError || data?.error) setError(invokeError?.message || data?.error || 'تعذر حذف المستخدم.')
-    else {
+    if (invokeError || data?.error) {
+      const detail = await getFunctionError(invokeError, data)
+      setError(detail || 'تعذر حذف المستخدم.')
+    } else {
       setSuccess('تم حذف المستخدم بنجاح.')
       await loadUsers()
     }
