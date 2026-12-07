@@ -1,0 +1,139 @@
+// @ts-nocheck
+import { createClient } from '@supabase/supabase-js'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const authorization = request.headers.get('Authorization')
+    if (!authorization?.startsWith('Bearer ')) {
+      return json({ error: 'غير مصرح' }, 401)
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      return json({ error: 'إعدادات الخادم غير مكتملة' }, 500)
+    }
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+    })
+
+    const { data: authData, error: authError } = await userClient.auth.getUser()
+    if (authError || !authData.user) return json({ error: 'جلسة الدخول غير صالحة' }, 401)
+
+    const callerId = authData.user.id
+    const { data: callerProfile, error: profileError } = await userClient
+      .from('profiles')
+      .select('role')
+      .eq('id', callerId)
+      .single()
+
+    if (profileError || callerProfile?.role !== 'admin') {
+      return json({ error: 'يتطلب حساب إدمن' }, 403)
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey)
+    const body = await request.json()
+    const action = body.action
+
+    if (action === 'list') {
+      const { data: profileData, error: profilesError } = await adminClient
+        .from('profiles')
+        .select('id, full_name, role, created_at')
+        .order('created_at', { ascending: false })
+
+      if (profilesError) throw profilesError
+
+      const { data: authUsers, error: authUsersError } = await adminClient.auth.admin.listUsers()
+      if (authUsersError) throw authUsersError
+
+      const emailById = new Map(authUsers.users.map((user) => [user.id, user.email || '']))
+      return json({ users: (profileData || []).map((profile) => ({
+        ...profile,
+        email: emailById.get(profile.id) || '',
+      })) })
+    }
+
+    if (action === 'create') {
+      const email = String(body.email || '').trim().toLowerCase()
+      const password = String(body.password || '')
+      const fullName = String(body.full_name || '').trim()
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: 'البريد الإلكتروني غير صالح' }, 400)
+      }
+      if (password.length < 8) return json({ error: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل' }, 400)
+      if (fullName.length < 2 || fullName.length > 100) {
+        return json({ error: 'الاسم الكامل غير صالح' }, 400)
+      }
+
+      const requestedRole = 'viewer'
+      const { data, error } = await adminClient.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName },
+      })
+      if (error) throw error
+
+      const { error: profileError } = await adminClient
+        .from('profiles')
+        .update({ full_name: fullName, role: requestedRole })
+        .eq('id', data.user.id)
+      if (profileError) throw profileError
+
+      return json({ user: { id: data.user.id, email, full_name: fullName, role: requestedRole } })
+    }
+
+    if (action === 'update_role') {
+      const userId = String(body.user_id || '')
+      const role = body.role
+
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: 'معرف المستخدم غير صالح' }, 400)
+      if (!['admin', 'viewer'].includes(role)) return json({ error: 'الدور غير صالح' }, 400)
+      if (userId === callerId && role !== 'admin') {
+        return json({ error: 'لا يمكن تخفيض دور حسابك الإداري الحالي' }, 400)
+      }
+
+      const { error } = await adminClient
+        .from('profiles')
+        .update({ role })
+        .eq('id', userId)
+      if (error) throw error
+
+      return json({ success: true })
+    }
+
+    if (action === 'delete') {
+      const userId = String(body.user_id || '')
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: 'معرف المستخدم غير صالح' }, 400)
+      if (userId === callerId) return json({ error: 'لا يمكنك حذف حسابك الإداري الحالي' }, 400)
+
+      const { error } = await adminClient.auth.admin.deleteUser(userId)
+      if (error) throw error
+      return json({ success: true })
+    }
+
+    return json({ error: 'الإجراء غير معروف' }, 400)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'حدث خطأ في الخادم'
+    return json({ error: message }, 400)
+  }
+})
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+}
