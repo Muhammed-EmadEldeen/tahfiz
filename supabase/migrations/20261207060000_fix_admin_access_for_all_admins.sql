@@ -167,5 +167,7 @@ create policy "memorization_admin_delete"
 
 grant select, insert, update, delete on table public.memorization_entries to authenticated;
 grant select on table public.profiles to authenticated;
+grant all on table public.memorization_entries to service_role;
+grant all on table public.profiles to service_role;
 
 commit;
