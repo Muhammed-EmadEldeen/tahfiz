@@ -53,7 +53,7 @@ Deno.serve(async (request: Request) => {
     if (action === 'list') {
       const { data: profileData, error: profilesError } = await userClient
         .from('profiles')
-        .select('id, full_name, role, created_at')
+        .select('id, full_name, role, created_at, age, gender')
         .order('created_at', { ascending: false })
 
       if (profilesError) throw profilesError
@@ -72,6 +72,10 @@ Deno.serve(async (request: Request) => {
       const email = String(body.email || '').trim().toLowerCase()
       const password = String(body.password || '')
       const fullName = String(body.full_name || '').trim()
+      const ageRaw = body.age
+      const age = (ageRaw === null || ageRaw === undefined || ageRaw === '') ? null : Number(ageRaw)
+      const genderRaw = String(body.gender || '').trim()
+      const gender = genderRaw === '' ? null : genderRaw
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return json({ error: 'البريد الإلكتروني غير صالح' }, 400)
@@ -79,6 +83,12 @@ Deno.serve(async (request: Request) => {
       if (password.length < 8) return json({ error: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل' }, 400)
       if (fullName.length < 2 || fullName.length > 100) {
         return json({ error: 'الاسم الكامل غير صالح' }, 400)
+      }
+      if (age !== null && (!Number.isInteger(age) || age < 1 || age > 120)) {
+        return json({ error: 'العمر غير صالح' }, 400)
+      }
+      if (gender !== null && !['male', 'female'].includes(gender)) {
+        return json({ error: 'الجنس غير صالح' }, 400)
       }
 
       const requestedRole = 'viewer'
@@ -90,20 +100,21 @@ Deno.serve(async (request: Request) => {
       })
       if (error) throw error
 
-      // Trigger creates the profile row; update name via caller's admin session (avoids service-role table grant issues).
+      // Trigger creates the profile row; update details via caller's admin session (avoids service-role table grant issues).
+      const profilePayload = { full_name: fullName, age, gender }
       const { error: profileError } = await userClient
         .from('profiles')
-        .update({ full_name: fullName })
+        .update(profilePayload)
         .eq('id', data.user.id)
       if (profileError) {
         // Fallback for environments where service_role has table grants.
         const { error: fallbackError } = await adminClient
           .from('profiles')
-          .upsert({ id: data.user.id, full_name: fullName, role: requestedRole }, { onConflict: 'id' })
+          .upsert({ id: data.user.id, ...profilePayload, role: requestedRole }, { onConflict: 'id' })
         if (fallbackError) console.error('manage-users: profile name sync failed', fallbackError)
       }
 
-      return json({ user: { id: data.user.id, email, full_name: fullName, role: requestedRole } })
+      return json({ user: { id: data.user.id, email, full_name: fullName, role: requestedRole, age, gender } })
     }
 
     if (action === 'update_role') {

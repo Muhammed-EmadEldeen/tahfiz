@@ -3,13 +3,14 @@ import { Search, Trash2 } from 'lucide-react'
 import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import MemorizationEntryForm from '../components/memorization/MemorizationEntryForm'
+import ReviewScoreSlider from '../components/ui/ReviewScoreSlider'
 import { useMemorizationEntries } from '../hooks/useMemorizationEntries'
-import { DEFAULT_REVIEW_STATUS, REVIEW_STATUSES } from '../constants/reviewStatus'
+import { DEFAULT_REVIEW_STATUS, reviewStatusLabel } from '../constants/reviewStatus'
 import { useAuth } from '../auth/useAuth'
 
 export default function ReviewPage() {
   const { entries, loading, error, success, updateEntry, deleteEntry, updateReviewStatus } = useMemorizationEntries()
-  const { isAdmin, profile, user, refreshProfile, profileError } = useAuth()
+  const { isAdmin } = useAuth()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -30,14 +31,6 @@ export default function ReviewPage() {
   return (
     <>
       <PageHeader title="سجل المراجعة" description="راجع ما حفظته وحدد ما يحتاج إلى تثبيت" />
-      {!isAdmin && (
-        <div role="alert" className="mb-5 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <p>وضع القراءة فقط: حسابك الحالي ({profile?.role || 'غير معروف'}) لا يملك صلاحية تعديل/حذف السجلات.</p>
-          <p className="mt-1 text-xs">User ID: {user?.id || 'غير معروف'}</p>
-          {profileError && <p className="mt-1 text-xs text-red-700">{profileError.message}</p>}
-          <button type="button" onClick={() => { void refreshProfile() }} className="mt-2 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-semibold">تحديث حالة الحساب</button>
-        </div>
-      )}
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       {success && <div role="status" className="mb-5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       <Card>
@@ -63,13 +56,17 @@ export default function ReviewPage() {
                     <p className="mt-1 text-sm text-slate-500">الآيات {entry.from_ayah}–{entry.to_ayah}</p>
                     {entry.notes && <p className="mt-1 max-w-xl text-xs text-slate-400">{entry.notes}</p>}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                     <div className="ml-2 text-right"><p className="text-xs text-slate-400">تاريخ الحفظ</p><p className="mt-1 text-sm text-slate-700">{entry.memorized_on}</p></div>
+                    {isAdmin ? (
+                      <div className="w-full sm:w-52">
+                        <ReviewScoreSlider value={entry.review_status || DEFAULT_REVIEW_STATUS} onChange={(v) => updateReviewStatus(entry.id, v)} compact />
+                      </div>
+                    ) : (
+                      <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">{entry.review_status || DEFAULT_REVIEW_STATUS} / 10 · {reviewStatusLabel(entry.review_status || DEFAULT_REVIEW_STATUS)}</span>
+                    )}
                     {isAdmin && (
                       <>
-                        <select aria-label="حالة المراجعة" value={entry.review_status || DEFAULT_REVIEW_STATUS} onChange={(event) => updateReviewStatus(entry.id, event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600">
-                          {REVIEW_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-                        </select>
                         <button type="button" onClick={() => setEditing(editing?.id === entry.id ? null : entry)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">تعديل</button>
                         <button type="button" onClick={() => handleDelete(entry)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-100 text-red-500" aria-label="حذف"><Trash2 size={15}/></button>
                       </>

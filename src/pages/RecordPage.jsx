@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useMemorizationEntries } from '../hooks/useMemorizationEntries'
-import { useAuth } from '../auth/useAuth'
 import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import MemorizationEntryForm from '../components/memorization/MemorizationEntryForm'
@@ -32,7 +31,6 @@ export default function RecordPage() {
   return (
     <>
       <PageHeader title="تسجيل جزء محفوظ" description="أضف تفاصيل الحفظ الجديد إلى سجلك الشخصي" />
-      <RoleDebugNotice />
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         <Card className="p-5 sm:p-7">
           {error && <div role="alert" className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
@@ -55,21 +53,6 @@ export default function RecordPage() {
         </aside>
       </div>
     </>
-  )
-}
-
-function RoleDebugNotice() {
-  const { profile, user, isAdmin, profileError, refreshProfile } = useAuth()
-  if (isAdmin) return null
-  return (
-    <div role="alert" className="mb-5 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-      <p>الحساب الحالي ليس لديه صلاحية إدمن في قاعدة البيانات، لذلك عمليات الحفظ/التعديل ستُرفض بواسطة RLS.</p>
-      <p className="mt-1 text-xs">البريد: {user?.email || 'غير معروف'} · الدور: {profile?.role || 'غير معروف'} · User ID: {user?.id || 'غير معروف'}</p>
-      {profileError && <p className="mt-1 text-xs text-red-700">خطأ قراءة الملف الشخصي: {profileError.message}</p>}
-      <p className="mt-2 text-xs">لإصلاحه فورًا (SQL Editor): <code>update public.profiles set role='admin' where id='{user?.id || 'AUTH_USER_UUID'}';</code></p>
-      <p className="mt-1 text-xs">للإصلاح الدائم لكل الإدمن الحاليين والمستقبليين: طبّق migration <code>supabase/migrations/20261207060000_fix_admin_access_for_all_admins.sql</code>.</p>
-      <button type="button" onClick={() => { void refreshProfile() }} className="mt-2 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-semibold">تحديث حالة الحساب</button>
-    </div>
   )
 }
 

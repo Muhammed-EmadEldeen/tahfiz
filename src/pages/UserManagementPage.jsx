@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Users } from 'lucide-react'
+import { Eye, Plus, Trash2, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import { supabase } from '../lib/supabaseClient'
@@ -23,7 +24,7 @@ export default function UserManagementPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-  const [form, setForm] = useState({ full_name: '', email: '', password: '' })
+  const [form, setForm] = useState({ full_name: '', email: '', password: '', age: '', gender: '' })
 
   const loadUsers = async () => {
     setLoading(true)
@@ -41,9 +42,7 @@ export default function UserManagementPage() {
   }
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadUsers()
-    }, 0)
+    const timer = window.setTimeout(() => { void loadUsers() }, 0)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -54,7 +53,7 @@ export default function UserManagementPage() {
     setSuccess('')
 
     const { data, error: invokeError } = await supabase.functions.invoke('manage-users', {
-      body: { action: 'create', ...form },
+      body: { action: 'create', ...form, age: form.age ? Number(form.age) : null },
     })
 
     if (invokeError || data?.error) {
@@ -62,7 +61,7 @@ export default function UserManagementPage() {
       setError(detail || 'تعذر إنشاء المستخدم.')
     } else {
       setSuccess('تم إنشاء المستخدم بدور مشاهد بنجاح.')
-      setForm({ full_name: '', email: '', password: '' })
+      setForm({ full_name: '', email: '', password: '', age: '', gender: '' })
       await loadUsers()
     }
     setSubmitting(false)
@@ -109,9 +108,13 @@ export default function UserManagementPage() {
         <Card className="p-5 sm:p-6">
           <h2 className="font-bold text-slate-900">إنشاء مستخدم جديد</h2>
           <form onSubmit={createUser} className="mt-5 space-y-4">
-            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">الاسم الكامل</span><input required minLength={2} className="form-control" value={form.full_name} onChange={(event) => setForm((current) => ({ ...current, full_name: event.target.value }))}/></label>
-            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">البريد الإلكتروني</span><input required type="email" className="form-control" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}/></label>
-            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">كلمة المرور</span><input required type="password" minLength={8} className="form-control" value={form.password} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}/></label>
+            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">الاسم الكامل</span><input required minLength={2} className="form-control" value={form.full_name} onChange={(event) => setForm((c) => ({ ...c, full_name: event.target.value }))}/></label>
+            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">البريد الإلكتروني</span><input required type="email" className="form-control" value={form.email} onChange={(event) => setForm((c) => ({ ...c, email: event.target.value }))}/></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">العمر</span><input type="number" min="1" max="120" className="form-control" value={form.age} onChange={(event) => setForm((c) => ({ ...c, age: event.target.value }))}/></label>
+              <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">الجنس</span><select className="form-control" value={form.gender} onChange={(event) => setForm((c) => ({ ...c, gender: event.target.value }))}><option value="">—</option><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
+            </div>
+            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">كلمة المرور</span><input required type="password" minLength={8} className="form-control" value={form.password} onChange={(event) => setForm((c) => ({ ...c, password: event.target.value }))}/></label>
             <button disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white disabled:opacity-60"><Plus size={17}/>{submitting ? 'جارٍ الإنشاء...' : 'إنشاء حساب مشاهد'}</button>
           </form>
         </Card>
@@ -122,8 +125,13 @@ export default function UserManagementPage() {
             <div className="divide-y divide-slate-100">
               {users.map((user) => (
                 <div key={user.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="font-semibold text-slate-800">{user.full_name || 'مستخدم'}</p><p className="mt-1 text-xs text-slate-400">{user.email}</p></div>
+                  <div>
+                    <p className="font-semibold text-slate-800">{user.full_name || 'مستخدم'}</p>
+                    <p className="mt-1 text-xs text-slate-400">{user.email}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{user.age ? `العمر: ${user.age}` : ''}{user.age && user.gender ? ' · ' : ''}{user.gender === 'male' ? 'ذكر' : user.gender === 'female' ? 'أنثى' : ''}</p>
+                  </div>
                   <div className="flex items-center gap-2">
+                    <Link to={`/users/${user.id}`} className="flex h-9 items-center gap-1.5 rounded-lg border border-emerald-100 px-3 text-xs font-semibold text-emerald-700" aria-label="عرض"><Eye size={14}/>عرض</Link>
                     <select aria-label="دور المستخدم" value={user.role} onChange={(event) => changeRole(user.id, event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600">
                       <option value="viewer">مشاهد</option><option value="admin">إدمن</option>
                     </select>

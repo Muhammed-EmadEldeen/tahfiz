@@ -9,6 +9,7 @@ import RecordPage from './pages/RecordPage'
 import ReviewPage from './pages/ReviewPage'
 import UnauthorizedPage from './pages/UnauthorizedPage'
 import UserManagementPage from './pages/UserManagementPage'
+import UserDetailPage from './pages/UserDetailPage'
 import './App.css'
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
               <Route path="/record" element={<RecordPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/users" element={<UserManagementPage />} />
+              <Route path="/users/:id" element={<UserDetailPage />} />
             </Route>
           </Route>
         </Route>

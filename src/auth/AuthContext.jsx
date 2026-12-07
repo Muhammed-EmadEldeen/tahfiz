@@ -17,7 +17,7 @@ export function AuthProvider({ children }) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, role, created_at')
+        .select('id, full_name, role, created_at, age, gender')
         .eq('id', user.id)
         .maybeSingle()
 
@@ -40,6 +40,8 @@ export function AuthProvider({ children }) {
         full_name: user.user_metadata?.full_name || null,
         role: adminResult === true ? 'admin' : 'viewer',
         created_at: null,
+        age: null,
+        gender: null,
       }
       setProfileError(null)
       setProfile(fallbackProfile)

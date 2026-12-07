@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Save } from 'lucide-react'
 import { surahs } from '../../data/mockData'
-import { DEFAULT_REVIEW_STATUS, REVIEW_STATUSES } from '../../constants/reviewStatus'
+import { DEFAULT_REVIEW_STATUS } from '../../constants/reviewStatus'
+import ReviewScoreSlider from '../ui/ReviewScoreSlider'
 
 export default function MemorizationEntryForm({ initialEntry = null, onSubmit, submitting = false, submitLabel = 'حفظ التسجيل', onCancel, users = [], allowUserAssignment = false }) {
   const [form, setForm] = useState(() => emptyForm(initialEntry))
   const [validationError, setValidationError] = useState('')
 
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
+  const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -44,11 +46,9 @@ export default function MemorizationEntryForm({ initialEntry = null, onSubmit, s
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="تاريخ الحفظ"><input required type="date" className="form-control" value={form.memorized_on} onChange={update('memorized_on')} /></Field>
-        <Field label="حالة المراجعة">
-          <select className="form-control" value={form.review_status} onChange={update('review_status')}>
-            {REVIEW_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-          </select>
-        </Field>
+        <div className="block">
+          <ReviewScoreSlider value={form.review_status} onChange={(v) => setField('review_status', v)} />
+        </div>
       </div>
       <Field label="ملاحظات"><textarea rows="5" className="form-control resize-none" placeholder="اكتب ملاحظاتك حول الحفظ أو نقاط تحتاج إلى مراجعة..." value={form.notes} onChange={update('notes')} /></Field>
       <div className="flex justify-end gap-2">

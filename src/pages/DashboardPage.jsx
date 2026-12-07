@@ -5,13 +5,16 @@ import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import StatCard from '../components/ui/StatCard'
 import { useMemorizationEntries } from '../hooks/useMemorizationEntries'
-import { REVIEW_STATUSES } from '../constants/reviewStatus'
+import { reviewStatusLabel } from '../constants/reviewStatus'
 
 export default function DashboardPage() {
   const { entries, loading, error } = useMemorizationEntries()
   const totalAyahs = entries.reduce((total, entry) => total + ayahCount(entry), 0)
-  const completedCount = entries.filter((entry) => [REVIEW_STATUSES[2], REVIEW_STATUSES[3]].includes(entry.review_status)).length
-  const inProgressCount = entries.filter((entry) => entry.review_status === REVIEW_STATUSES[1]).length
+  const completedCount = entries.filter((entry) => Number(entry.review_status) >= 8).length
+  const inProgressCount = entries.filter((entry) => {
+    const n = Number(entry.review_status)
+    return n >= 4 && n <= 7
+  }).length
 
   const chartData = getLastSevenDays(entries)
 
@@ -76,7 +79,7 @@ export default function DashboardPage() {
               {entries.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
                   <div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><BookOpen size={18}/></div><div><p className="text-sm font-semibold text-slate-800">{entry.surah_name}</p><p className="mt-0.5 text-xs text-slate-400">الآيات {entry.from_ayah}–{entry.to_ayah} · {entry.memorized_on}</p></div></div>
-                  <span className={`hidden rounded-full px-2.5 py-1 text-xs sm:block ${[REVIEW_STATUSES[2], REVIEW_STATUSES[3]].includes(entry.review_status) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{entry.review_status || REVIEW_STATUSES[0]}</span>
+                  <span className={`hidden rounded-full px-2.5 py-1 text-xs sm:block ${Number(entry.review_status) >= 8 ? 'bg-emerald-50 text-emerald-700' : Number(entry.review_status) >= 5 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>{entry.review_status || 5}/10 · {reviewStatusLabel(entry.review_status || 5)}</span>
                 </div>
               ))}
             </div>
