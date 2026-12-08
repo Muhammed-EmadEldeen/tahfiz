@@ -43,7 +43,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: `تعذر قراءة ملف المستخدم (${profileError.message})` }, 403)
     }
     if (callerProfile?.role !== 'admin') {
-      return json({ error: 'يتطلب حساب إدمن' }, 403)
+      return json({ error: 'يتطلب حساب مشرف' }, 403)
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey)
@@ -143,6 +143,17 @@ Deno.serve(async (request: Request) => {
       if (userId === callerId) return json({ error: 'لا يمكنك حذف حسابك الإداري الحالي' }, 400)
 
       const { error } = await adminClient.auth.admin.deleteUser(userId)
+      if (error) throw error
+      return json({ success: true })
+    }
+
+    if (action === 'set_password') {
+      const userId = String(body.user_id || '')
+      const password = String(body.password || '')
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: 'معرف المستخدم غير صالح' }, 400)
+      if (password.length < 8) return json({ error: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل' }, 400)
+
+      const { error } = await adminClient.auth.admin.updateUserById(userId, { password })
       if (error) throw error
       return json({ success: true })
     }

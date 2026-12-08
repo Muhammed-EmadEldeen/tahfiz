@@ -14,6 +14,7 @@ export default function RecordPage() {
     supabase
       .from('profiles')
       .select('id, full_name, role')
+      .eq('role', 'viewer')
       .order('full_name')
       .then(({ data }) => setUsers(data || []))
   }, [])

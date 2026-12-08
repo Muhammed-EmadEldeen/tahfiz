@@ -41,7 +41,7 @@ export default function ProfilePage() {
         <Card className="p-6 text-center">
           <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 text-2xl font-bold text-emerald-800">{displayName.slice(0, 2)}</div>
           <h2 className="mt-4 font-bold text-slate-900">{displayName}</h2>
-          <p className="mt-1 text-sm text-slate-400">{isAdmin ? 'مشرف' : 'مشاهد'}</p>
+          <p className="mt-1 text-sm text-slate-400">{isAdmin ? 'مشرف' : 'طالب'}</p>
           <div className="mt-5 border-t border-slate-100 pt-5 text-right text-sm text-slate-500"><p>عضو منذ</p><p className="mt-1 font-semibold text-slate-800">{profile?.created_at?.slice(0, 10) || 'غير متوفر'}</p></div>
         </Card>
 
@@ -49,7 +49,7 @@ export default function ProfilePage() {
           <h2 className="font-bold text-slate-900">المعلومات الشخصية</h2>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Info icon={Mail} label="البريد الإلكتروني" value={user?.email || 'غير متوفر'} />
-            <Info icon={ShieldCheck} label="الدور" value={isAdmin ? 'مشرف' : 'مشاهد'} />
+            <Info icon={ShieldCheck} label="الدور" value={isAdmin ? 'مشرف' : 'طالب'} />
             <Info icon={Calendar} label="العمر" value={profile?.age ? String(profile.age) : 'غير محدد'} />
             <Info icon={User} label="الجنس" value={profile?.gender === 'male' ? 'ذكر' : profile?.gender === 'female' ? 'أنثى' : 'غير محدد'} />
           </div>

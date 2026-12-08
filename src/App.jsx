@@ -10,6 +10,7 @@ import ReviewPage from './pages/ReviewPage'
 import UnauthorizedPage from './pages/UnauthorizedPage'
 import UserManagementPage from './pages/UserManagementPage'
 import UserDetailPage from './pages/UserDetailPage'
+import UserEditPage from './pages/UserEditPage'
 import './App.css'
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/users" element={<UserManagementPage />} />
               <Route path="/users/:id" element={<UserDetailPage />} />
+              <Route path="/users/:id/edit" element={<UserEditPage />} />
             </Route>
           </Route>
         </Route>

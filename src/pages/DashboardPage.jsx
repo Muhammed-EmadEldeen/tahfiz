@@ -1,20 +1,33 @@
+import { useMemo, useState } from 'react'
 import { BookOpen, CheckCircle2, Clock3, Flame } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../components/ui/Card'
 import PageHeader from '../components/ui/PageHeader'
 import StatCard from '../components/ui/StatCard'
+import StatsModal from '../components/ui/StatsModal'
 import { useMemorizationEntries } from '../hooks/useMemorizationEntries'
 import { reviewStatusLabel } from '../constants/reviewStatus'
+import { useAuth } from '../auth/useAuth'
 
 export default function DashboardPage() {
   const { entries, loading, error } = useMemorizationEntries()
+  const { isAdmin } = useAuth()
+  const [modal, setModal] = useState(null)
   const totalAyahs = entries.reduce((total, entry) => total + ayahCount(entry), 0)
-  const completedCount = entries.filter((entry) => Number(entry.review_status) >= 8).length
-  const inProgressCount = entries.filter((entry) => {
-    const n = Number(entry.review_status)
-    return n >= 4 && n <= 7
-  }).length
+  const completed = entries.filter((entry) => Number(entry.review_status) >= 8)
+  const inProgress = entries.filter((entry) => { const n = Number(entry.review_status); return n >= 4 && n <= 7 })
+  const surahSummary = useMemo(() => {
+    const map = new Map()
+    for (const e of entries) {
+      const k = e.surah_name || '—'
+      const cur = map.get(k) || { surah_name: k, entries: 0, ayahs: 0 }
+      cur.entries += 1
+      cur.ayahs += ayahCount(e)
+      map.set(k, cur)
+    }
+    return Array.from(map.values()).sort((a, b) => b.ayahs - a.ayahs)
+  }, [entries])
 
   const chartData = getLastSevenDays(entries)
 
@@ -23,16 +36,16 @@ export default function DashboardPage() {
       <PageHeader
         title="مرحباً بك 👋"
         description="تابع تقدمك في الحفظ والمراجعة واستمر على خطتك"
-        action={<Link to="/record" className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm">تسجيل حفظ جديد</Link>}
+        action={isAdmin ? <Link to="/record" className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm">تسجيل حفظ جديد</Link> : null}
       />
 
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={BookOpen} label="آيات محفوظة" value={loading ? '...' : totalAyahs.toLocaleString('ar-SA')} detail={`${entries.length} سجل حفظ`} tone="emerald" />
-        <StatCard icon={CheckCircle2} label="السجلات المكتملة" value={loading ? '...' : completedCount.toLocaleString('ar-SA')} detail="مراجعـة مكتملة أو ممتازة" tone="blue" />
-        <StatCard icon={Clock3} label="سجلات المراجعة" value={loading ? '...' : inProgressCount.toLocaleString('ar-SA')} detail="تحتاج إلى متابعة" tone="amber" />
-        <StatCard icon={Flame} label="عدد السور" value={loading ? '...' : new Set(entries.map((entry) => entry.surah_name)).size.toLocaleString('ar-SA')} detail="سور مسجلة في حسابك" tone="emerald" />
+        <StatCard icon={BookOpen} label="آيات محفوظة" value={loading ? '...' : totalAyahs.toLocaleString('ar-SA')} detail={`${entries.length} سجل حفظ`} tone="emerald" onClick={() => setModal('ayahs')} />
+        <StatCard icon={CheckCircle2} label="السجلات المكتملة" value={loading ? '...' : completed.length.toLocaleString('ar-SA')} detail="مراجعـة مكتملة أو ممتازة" tone="blue" onClick={() => setModal('completed')} />
+        <StatCard icon={Clock3} label="سجلات المراجعة" value={loading ? '...' : inProgress.length.toLocaleString('ar-SA')} detail="تحتاج إلى متابعة" tone="amber" onClick={() => setModal('inProgress')} />
+        <StatCard icon={Flame} label="عدد السور" value={loading ? '...' : surahSummary.length.toLocaleString('ar-SA')} detail="سور مسجلة في حسابك" tone="emerald" onClick={() => setModal('surahs')} />
       </section>
 
       <section className="mt-5 grid gap-5 xl:grid-cols-[1.45fr_1fr]">
@@ -60,8 +73,8 @@ export default function DashboardPage() {
           <h2 className="font-bold text-slate-900">الأهداف الحالية</h2>
           <p className="mt-1 text-xs text-slate-400">متابعة التقدم حسب السجلات المسجلة</p>
           <div className="mt-6 space-y-6">
-            <Goal label="المراجعات المكتملة" detail={`${completedCount} من ${entries.length}`} value={entries.length ? Math.round((completedCount / entries.length) * 100) : 0} />
-            <Goal label="السجلات قيد المراجعة" detail={`${inProgressCount} سجل`} value={entries.length ? Math.round((inProgressCount / entries.length) * 100) : 0} />
+            <Goal label="المراجعات المكتملة" detail={`${completed.length} من ${entries.length}`} value={entries.length ? Math.round((completed.length / entries.length) * 100) : 0} />
+            <Goal label="السجلات قيد المراجعة" detail={`${inProgress.length} سجل`} value={entries.length ? Math.round((inProgress.length / entries.length) * 100) : 0} />
           </div>
         </Card>
       </section>
@@ -73,7 +86,7 @@ export default function DashboardPage() {
             <Link to="/review" className="text-xs font-semibold text-emerald-700">عرض الكل</Link>
           </div>
           {loading ? <div className="px-5 py-10 text-center text-sm text-slate-400">جارٍ تحميل السجلات...</div> : entries.length === 0 ? (
-            <div className="px-5 py-10 text-center"><p className="font-semibold text-slate-700">لا توجد سجلات حفظ بعد</p><Link to="/record" className="mt-3 inline-block text-sm font-semibold text-emerald-700">سجّل أول جزء محفوظ</Link></div>
+            <div className="px-5 py-10 text-center"><p className="font-semibold text-slate-700">لا توجد سجلات حفظ بعد</p>{isAdmin && <Link to="/record" className="mt-3 inline-block text-sm font-semibold text-emerald-700">سجّل أول جزء محفوظ</Link>}</div>
           ) : (
             <div className="divide-y divide-slate-100">
               {entries.slice(0, 5).map((entry) => (
@@ -86,7 +99,60 @@ export default function DashboardPage() {
           )}
         </Card>
       </section>
+
+      {modal === 'ayahs' && (
+        <StatsModal title="سجل الآيات المحفوظة" onClose={() => setModal(null)}>
+          <EntriesTable entries={entries} isAdmin={isAdmin} />
+        </StatsModal>
+      )}
+      {modal === 'completed' && (
+        <StatsModal title="السجلات المكتملة (8+/10)" onClose={() => setModal(null)}>
+          <EntriesTable entries={completed} isAdmin={isAdmin} />
+        </StatsModal>
+      )}
+      {modal === 'inProgress' && (
+        <StatsModal title="سجلات قيد المراجعة (4-7/10)" onClose={() => setModal(null)}>
+          <EntriesTable entries={inProgress} isAdmin={isAdmin} />
+        </StatsModal>
+      )}
+      {modal === 'surahs' && (
+        <StatsModal title="السور المسجلة" onClose={() => setModal(null)}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead><tr className="border-b border-slate-100 text-xs text-slate-500"><th className="px-3 py-2 font-medium">السورة</th><th className="px-3 py-2 font-medium">عدد السجلات</th><th className="px-3 py-2 font-medium">عدد الآيات</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {surahSummary.map((s) => (
+                  <tr key={s.surah_name}><td className="px-3 py-2 font-medium text-slate-800">{s.surah_name}</td><td className="px-3 py-2 text-slate-600">{s.entries}</td><td className="px-3 py-2 text-slate-600">{s.ayahs}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </StatsModal>
+      )}
     </>
+  )
+}
+
+function EntriesTable({ entries, isAdmin }) {
+  if (entries.length === 0) return <p className="text-sm text-slate-400">لا توجد بيانات.</p>
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-right text-sm">
+        <thead><tr className="border-b border-slate-100 text-xs text-slate-500"><th className="px-3 py-2 font-medium">السورة</th><th className="px-3 py-2 font-medium">الآيات</th><th className="px-3 py-2 font-medium">عدد الآيات</th><th className="px-3 py-2 font-medium">التقييم</th><th className="px-3 py-2 font-medium">التاريخ</th>{isAdmin && <th className="px-3 py-2 font-medium">الملف</th>}</tr></thead>
+        <tbody className="divide-y divide-slate-100">
+          {entries.map((e) => (
+            <tr key={e.id}>
+              <td className="px-3 py-2 font-medium text-slate-800">{e.surah_name}</td>
+              <td className="px-3 py-2 text-slate-600">{e.from_ayah}–{e.to_ayah}</td>
+              <td className="px-3 py-2 text-slate-600">{ayahCount(e)}</td>
+              <td className="px-3 py-2 text-slate-600">{e.review_status || 5}/10</td>
+              <td className="px-3 py-2 text-slate-600">{e.memorized_on}</td>
+              {isAdmin && <td className="px-3 py-2">{e.user_id ? <Link to={`/users/${e.user_id}`} className="text-xs font-semibold text-emerald-700 hover:underline">عرض</Link> : '—'}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

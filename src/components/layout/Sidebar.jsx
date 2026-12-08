@@ -1,20 +1,19 @@
 import { NavLink } from 'react-router-dom'
-import { BarChart3, BookOpenCheck, CalendarCheck, LayoutDashboard, ShieldCheck, UserCircle, Users } from 'lucide-react'
+import { BarChart3, BookOpenCheck, CalendarCheck, LayoutDashboard, ShieldCheck, UserCircle, UserPlus } from 'lucide-react'
 import { useAuth } from '../../auth/useAuth'
 
 const links = [
   { to: '/', label: 'لوحة التحكم', icon: LayoutDashboard },
-  { to: '/record', label: 'تسجيل الحفظ', icon: BookOpenCheck },
+  { to: '/record', label: 'تسجيل الحفظ', icon: BookOpenCheck, adminOnly: true },
   { to: '/review', label: 'المراجعة', icon: CalendarCheck },
-  { to: '/profile', label: 'الملف الشخصي', icon: UserCircle },
-  { to: '/admin', label: 'لوحة الإدارة', icon: ShieldCheck },
-  { to: '/users', label: 'إدارة المستخدمين', icon: Users },
+  { to: '/admin', label: 'لوحة إدارة المستخدمين', icon: ShieldCheck, adminOnly: true },
+  { to: '/users', label: 'إضافة المستخدمين', icon: UserPlus, adminOnly: true },
 ]
 
 export default function Sidebar() {
-  const { isAdmin } = useAuth()
-
-  const visibleLinks = links.filter((link) => !['/record', '/admin', '/users'].includes(link.to) || isAdmin)
+  const { isAdmin, profile, user } = useAuth()
+  const visibleLinks = links.filter((link) => !link.adminOnly || isAdmin)
+  const name = profile?.full_name || user?.email?.split('@')[0] || 'مستخدم'
 
   return (
     <aside className="fixed inset-y-0 right-0 z-40 hidden w-64 border-l border-slate-200 bg-white lg:flex lg:flex-col">
@@ -29,27 +28,34 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 px-4 pt-4">
-        {visibleLinks.map(({ to, label, icon: Icon }) => {
-          return (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) => `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}
-            >
-              <Icon size={19} strokeWidth={1.8} />
-              <span>{label}</span>
-            </NavLink>
-          )
-        })}
+        {visibleLinks.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) => `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}
+          >
+            <Icon size={19} strokeWidth={1.8} />
+            <span>{label}</span>
+          </NavLink>
+        ))}
       </nav>
 
-      <div className="m-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-        <p className="text-xs font-medium text-emerald-800">تقدمك هذا الأسبوع</p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
-          <div className="h-full w-[72%] rounded-full bg-emerald-600" />
-        </div>
-        <p className="mt-2 text-xs text-emerald-700">٧٢٪ من الهدف الأسبوعي</p>
+      <div className="border-t border-slate-100 p-4">
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `flex items-center justify-between rounded-xl px-3 py-3 text-sm transition-colors ${isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50'}`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <UserCircle size={20} />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{name}</p>
+              <p className="text-[11px] text-slate-400">الملف الشخصي</p>
+            </div>
+          </div>
+        </NavLink>
       </div>
     </aside>
   )
